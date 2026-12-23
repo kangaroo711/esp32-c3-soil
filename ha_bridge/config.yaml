@@ -1,0 +1,33 @@
+name: Soil BLE Bridge
+version: "2.0.0"
+slug: soil_ble_bridge
+description: 土壤湿度节点 BLE GATT 双向确认、自动校时与按需 OTA 桥接
+init: false
+startup: services
+arch:
+  - aarch64
+  - amd64
+  - armv7
+host_dbus: true
+host_network: true
+uart: true
+usb: true
+hassio_api: true
+homeassistant_api: true
+map:
+  - config:rw
+  - share:rw
+options:
+  soil_mac: ""
+  entity_id: "sensor.soil_moisture_ble"
+  ha_url: "http://supervisor/core"
+  ota_file: "/config/soil_ota/firmware.bin"
+  scan_timeout: 10
+  idle_delay: 5
+schema:
+  soil_mac: str?
+  entity_id: str
+  ha_url: str
+  ota_file: str?
+  scan_timeout: float?
+  idle_delay: float?

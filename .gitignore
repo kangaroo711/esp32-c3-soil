@@ -1,0 +1,6 @@
+.DS_Store
+.pio/
+.vscode/
+__pycache__/
+*.pyc
+secrets.yaml

@@ -1,0 +1,98 @@
+# ESPHome 蓝牙网关配置：连接土壤湿度节点，把湿度送进 Home Assistant
+# 用法：把 soil_mac 换成 ESP32-C3 串口打印出来的 BLE 地址（形如 AA:BB:CC:DD:EE:FF）
+# 这块板需要 WiFi 常在线（可用任意 ESP32 / ESP32-C3 开发板），放在土壤节点蓝牙范围内
+
+substitutions:
+  node_name: soil-ble-gateway
+  friendly_name: 土壤蓝牙网关
+  soil_mac: "AA:BB:CC:DD:EE:FF"   # <-- 改成你的 ESP32-C3 BLE MAC
+
+esphome:
+  name: ${node_name}
+  friendly_name: ${friendly_name}
+  comment: 土壤湿度 BLE 网关
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+logger:
+  level: INFO
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Soil-BLE-GW Fallback"
+    password: "12345678"
+
+captive_portal:
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+# BLE 客户端必须依赖 tracker
+esp32_ble:
+esp32_ble_tracker:
+
+ble_client:
+  - id: soil_node
+    mac_address: ${soil_mac}
+    auto_connect: true
+
+sensor:
+  # 主传感器：土壤湿度百分比（节点上报的是 百分比*100 的 uint16）
+  - platform: ble_client
+    type: characteristic
+    ble_client_id: soil_node
+    name: 土壤湿度
+    service_uuid: "8ba3a1c0-5d3f-4a5e-9b1a-2c4d6e8f0a11"
+    characteristic_uuid: "8ba3a1c1-5d3f-4a5e-9b1a-2c4d6e8f0a11"
+    unit_of_measurement: "%"
+    accuracy_decimals: 1
+    icon: "mdi:sprout"
+    update_interval: 5min
+    lambda: |-
+      if (x.size() < 2) return NAN;
+      uint16_t v = (uint16_t)x[0] | ((uint16_t)x[1] << 8);
+      return (float)v / 100.0f;
+
+  # 诊断用：传感器原始 ADC 值
+  - platform: ble_client
+    type: characteristic
+    ble_client_id: soil_node
+    name: 土壤湿度 原始ADC
+    service_uuid: "8ba3a1c0-5d3f-4a5e-9b1a-2c4d6e8f0a11"
+    characteristic_uuid: "8ba3a1c2-5d3f-4a5e-9b1a-2c4d6e8f0a11"
+    entity_category: diagnostic
+    update_interval: 5min
+    lambda: |-
+      if (x.size() < 2) return NAN;
+      return (float)((uint16_t)x[0] | ((uint16_t)x[1] << 8));
+
+  # 诊断用：上报序号，每次唤醒 +1，可判断数据是否是新的
+  - platform: ble_client
+    type: characteristic
+    ble_client_id: soil_node
+    name: 土壤节点 上报序号
+    service_uuid: "8ba3a1c0-5d3f-4a5e-9b1a-2c4d6e8f0a11"
+    characteristic_uuid: "8ba3a1c3-5d3f-4a5e-9b1a-2c4d6e8f0a11"
+    entity_category: diagnostic
+    update_interval: 5min
+    lambda: |-
+      if (x.size() < 2) return NAN;
+      return (float)((uint16_t)x[0] | ((uint16_t)x[1] << 8));
+
+  # 诊断用：信号强度
+  - platform: ble_client
+    type: rssi
+    ble_client_id: soil_node
+    name: 土壤节点 RSSI
+    entity_category: diagnostic
+    update_interval: 5min

@@ -1,0 +1,12 @@
+# AppDaemon 方式配置示例（如果用 systemd 方式可忽略本文件）
+# 放到 /config/appdaemon/apps/apps.yaml
+#
+# 注意：AppDaemon 里需要把 soil_timesync.py 的类改成继承 hass.Hass，
+# 用 initialize() + run_every() 启动，而不是直接 asyncio.run。
+# 这里给出核心逻辑模板，直接复制即可用：
+
+soil_time_sync:
+  module: soil_time_sync_app
+  class: SoilTimeSync
+  # 可选：指定 MAC，否则按名字前缀发现
+  # mac: "7C:0C:5F:75:50:FE"

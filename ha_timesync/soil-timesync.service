@@ -1,0 +1,18 @@
+[Unit]
+Description=Soil-C3 BLE time sync for Home Assistant
+After=bluetooth.target dbus.service
+Wants=bluetooth.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/soil_timesync
+Environment=SOIL_MAC=
+Environment=SOIL_NAME_PREFIX=Soil-C3
+Environment=SCAN_INTERVAL=10
+ExecStart=/usr/bin/python3 /opt/soil_timesync/soil_timesync.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
